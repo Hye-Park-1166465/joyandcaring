@@ -58,18 +58,26 @@ for (const file of await readdir('uploads', { withFileTypes: true })) {
 }
 function imagePath(value) {
   if (value === '/new-zealand.jpg' || value === 'new-zealand.jpg') return '/new-zealand.jpg';
-  if (typeof value !== 'string' || !value.startsWith('/uploads/')) return '';
-  const name = value.slice('/uploads/'.length);
+  if (typeof value !== 'string') return '';
+  const match = value.match(/^\/?uploads\/([^/]+)$/);
+  if (!match) return '';
+  let name = match[1];
+  if (!uploaded.has(name)) {
+    try { name = decodeURIComponent(name); } catch { return ''; }
+  }
   if (uploaded.has(name)) return `/uploads/${encodeURIComponent(name)}`;
   console.warn('Omitted missing or unsupported uploaded image.');
   return '';
 }
 
 const home = await json('content/homepage.json');
-const categories = new Map((await entries('content/categories')).map(({ slug, title }) => [slug, title]));
+const categories = await entries('content/categories');
+const byFilename = new Map(categories.map(entry => [entry.id, entry]));
+const bySlug = new Map(categories.map(entry => [entry.slug, entry]));
+const categoryFor = post => bySlug.get(post.category) ?? byFilename.get(post.category);
 const posts = (await entries('content/posts')).sort((a, b) =>
   String(b.date ?? '').localeCompare(String(a.date ?? '')) || a.id.localeCompare(b.id));
-const category = (post) => escape(categories.get(post.category));
+const category = (post) => escape(categoryFor(post)?.title || '미분류');
 const date = (post) => escape(post.date);
 const template = await read('index.html');
 const styles = template.match(/<style>[\s\S]*?<\/style>/)[0];
@@ -91,6 +99,15 @@ ${styles}${boardStyles}${boardScript}${analytics}</head>
 <body><div class="wrap"><header><a class="logo" href="/"><b>조이앤케어링</b></a>
 <nav aria-label="주 메뉴"><a class="board-nav" href="/posts/">조이 스토리</a></nav></header></div>
 <main class="board">${body}</main></body></html>`;
+}
+
+function postLink(post, preview = false) {
+  const photo = imagePath(post.image);
+  return `<a href="${postUrl(post)}">
+    ${photo ? `<img class="board-thumb" src="${photo}" alt="${escape(post.imageAlt)}" loading="lazy">` : ''}
+    <div><strong>${escape(post.title)}</strong><span class="board-meta">${postMeta(post)}</span>
+    ${preview ? `<p>${escape(String(post.body ?? '').trim().slice(0, 140))}</p>` : ''}</div>
+  </a>`;
 }
 
 function youtubeVideoId(post) {
@@ -131,7 +148,7 @@ const homepage = template
       <div class="story-home-intro"><h2 id="story-title">조이 스토리</h2>
         <p>${storyIntro}</p><a class="button" href="/posts/">조이 스토리 전체 보기 ↗</a></div>
       ${posts.length ? `<ul class="board-list">${posts.slice(0, 3).map((post) =>
-        `<li><a href="${postUrl(post)}"><strong>${escape(post.title)}</strong><span class="board-meta">${postMeta(post)}</span></a></li>`).join('')}</ul>` : ''}
+        `<li>${postLink(post)}</li>`).join('')}</ul>` : ''}
     </section>`);
 
 const boardDescription = '조이앤케어링의 유학 이야기와 브런치 글, 유튜브 영상을 찾아보세요.';
@@ -141,15 +158,15 @@ const board = boardPage('조이 스토리', boardDescription, `<h1>조이 스토
 <section class="story-archive" aria-labelledby="story-archive-title"><h2 id="story-archive-title">글과 영상</h2>
 <div class="board-filters" id="post-filters" hidden>
   <label for="post-search">게시글 검색<input id="post-search" type="search" placeholder="제목이나 본문 검색"></label>
-  <label for="post-topic">주제<select id="post-topic"><option value="">모든 주제</option>
-    ${[...categories].map(([id, title]) => `<option value="${escape(id)}">${escape(title)}</option>`).join('')}
-  </select></label>
+  <div class="board-categories" role="group" aria-label="카테고리">
+    <button type="button" data-category="" aria-pressed="true">전체</button>
+    ${categories.map(({ slug, title }) => `<button type="button" data-category="${escape(slug)}" aria-pressed="false">${escape(title)}</button>`).join('')}
+  </div>
 </div>
 <p id="post-status" class="board-meta" role="status">${posts.length ? `게시글 ${posts.length}개` : '아직 게시글이 없습니다.'}</p>
-<ul class="board-list">${posts.map((post) => `<li data-post data-topic="${categories.has(post.category) ? escape(post.category) : ''}"
-   data-search="${escape([post.title, categories.get(post.category), post.body].join(' '))}">
-   <a href="${postUrl(post)}"><strong>${escape(post.title)}</strong><span class="board-meta">${postMeta(post)}</span>
-   <p>${escape(String(post.body ?? '').trim().slice(0, 140))}</p></a></li>`).join('')}</ul></section>`);
+<ul class="board-list">${posts.map((post) => `<li data-post data-topic="${escape(categoryFor(post)?.slug)}"
+   data-search="${escape([post.title, categoryFor(post)?.title, post.body].join(' '))}">
+   ${postLink(post, true)}</li>`).join('')}</ul></section>`);
 
 await rm('dist', { recursive: true, force: true });
 await mkdir('dist/admin', { recursive: true });

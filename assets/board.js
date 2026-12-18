@@ -1,7 +1,8 @@
 const filters = document.querySelector('#post-filters');
 if (filters) {
   const search = document.querySelector('#post-search');
-  const topic = document.querySelector('#post-topic');
+  const buttons = filters.querySelectorAll('[data-category]');
+  let category = '';
   const status = document.querySelector('#post-status');
   const cards = [...document.querySelectorAll('[data-post]')];
   const normalize = (text) => text.normalize('NFKC').toLowerCase();
@@ -11,7 +12,7 @@ if (filters) {
     let count = 0;
     for (const card of cards) {
       const text = normalize(card.dataset.search);
-      card.hidden = (topic.value !== '' && card.dataset.topic !== topic.value) ||
+      card.hidden = (category !== '' && card.dataset.topic !== category) ||
         !words.every((word) => text.includes(word));
       if (!card.hidden) count += 1;
     }
@@ -19,6 +20,13 @@ if (filters) {
       cards.length ? '조건에 맞는 게시글이 없습니다.' : '아직 게시글이 없습니다.';
   }
 
+  for (const button of buttons) {
+    button.addEventListener('click', () => {
+      category = button.dataset.category;
+      for (const item of buttons) item.setAttribute('aria-pressed', String(item === button));
+      filterPosts();
+    });
+  }
   filters.hidden = false;
   filters.addEventListener('input', filterPosts);
   filterPosts();
