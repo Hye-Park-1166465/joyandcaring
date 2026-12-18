@@ -12,7 +12,7 @@
 
 ## 1차 검증용 GitHub 및 Cloudflare 설정
 
-이 저장소는 공개 저장소이며, 아래 설정은 GitHub OAuth 앱과 Cloudflare Pages·Functions 무료 범위에서 동작하도록 설계했습니다. `pages.dev` 주소를 쓰면 별도 도메인 등록비가 없습니다. Pages 무료 한도는 월 500회 빌드이며, OAuth 두 경로는 Workers 무료 요청 한도를 사용합니다. 사이트의 정적 파일 요청에는 OAuth Function이 실행되지 않습니다. [Pages 한도](https://developers.cloudflare.com/pages/platform/limits/) · [Workers 요금](https://developers.cloudflare.com/workers/platform/pricing/)
+저장소가 비공개여도 게시한 글과 업로드 파일은 누구나 볼 수 있습니다. 아래 설정은 GitHub OAuth 앱과 Cloudflare Pages·Functions 무료 범위에서 동작하도록 설계했습니다. `pages.dev` 주소를 쓰면 별도 도메인 등록비가 없습니다. Pages 무료 한도는 월 500회 빌드이며, OAuth 두 경로는 Workers 무료 요청 한도를 사용합니다. 사이트의 정적 파일 요청에는 OAuth Function이 실행되지 않습니다. [Pages 한도](https://developers.cloudflare.com/pages/platform/limits/) · [Workers 요금](https://developers.cloudflare.com/workers/platform/pricing/)
 
 1. GitHub 저장소 관리자에게 `feature/cms-integration` 브랜치가 원격에 있는지 확인합니다. 대표 계정에 이 저장소의 쓰기 권한을 부여하고 GitHub 2단계 인증을 켭니다. 관리자 계정의 공개 숫자 ID는 `https://api.github.com/users/GITHUB_LOGIN` 응답의 `id`에서 확인합니다.
 2. Cloudflare **Workers & Pages**에서 **Pages → Connect to Git**을 선택합니다. GitHub 앱 설치 범위를 이 저장소로 제한하고 별도의 검증용 프로젝트를 생성합니다. 이 검증 프로젝트의 **Production branch**는 `feature/cms-integration`으로 지정하고, 불필요한 Preview 빌드는 끕니다. 이 설정은 기존 운영 프로젝트와 `main`에 영향을 주지 않습니다. [Git 연결](https://developers.cloudflare.com/pages/get-started/git-integration/)
@@ -31,7 +31,7 @@
 
 6. 고정 주소의 `/admin/`에 접속해 허용된 계정으로 로그인합니다. 별도의 미허용 계정은 콘텐츠 편집에 진입할 수 없는지 확인합니다. **CMS 연동 테스트**라는 가상의 글을 `cms-test-post` ID로 게시합니다. GitHub의 feature 브랜치에 생성된 커밋과 Cloudflare의 자동 배포가 같은 SHA인지 확인하고, 홈페이지와 `/posts/cms-test-post/`를 확인합니다. 글을 수정하고 삭제한 뒤 다시 자동 배포되는지 확인합니다.
 
-GitHub OAuth 권한은 `public_repo`입니다. 이 앱의 로그인 과정은 계정 허용 목록과 이 저장소의 쓰기 권한을 검사하지만, GitHub OAuth 토큰 자체의 권한 범위는 로그인 계정이 접근 가능한 공개 저장소를 포함합니다. 가능한 한 이 사이트 전용 운영 계정을 사용하세요. 운영자를 제거할 때는 허용 목록과 GitHub 저장소 권한을 모두 갱신하고, 해당 계정의 **Authorized OAuth Apps**에서도 앱 권한을 철회하세요. 공개 페이지 및 관리자 로그인 화면은 공개되어 있고 로그인 성공 후에만 편집이 가능합니다.
+GitHub OAuth 권한은 `repo`입니다. 이 앱의 로그인 과정은 계정 허용 목록과 이 저장소의 쓰기 권한을 검사하지만, GitHub OAuth 토큰 자체의 권한 범위는 로그인 계정이 접근 가능한 공개 및 비공개 저장소를 포함합니다. 가능한 한 이 사이트 전용 운영 계정을 사용하세요. 운영자를 제거할 때는 허용 목록과 GitHub 저장소 권한을 모두 갱신하고, 해당 계정의 **Authorized OAuth Apps**에서도 앱 권한을 철회하세요. 공개 페이지 및 관리자 로그인 화면은 공개되어 있고 로그인 성공 후에만 편집이 가능합니다.
 
 운영 반영은 1차 검증 후 별도로 승인합니다. 운영 Pages 프로젝트가 `main`을 빌드한다면 CMS도 그 브랜치를 사용합니다. 이 구성은 직접 커밋 방식이므로 대상 브랜치의 보호 규칙이 직접 커밋을 허용하는 운영 방식을 정해야 합니다. 필수 PR 규칙을 유지할 경우 쓰기 실패를 우회하지 말고 편집 워크플로 구성을 별도로 검토합니다.
 

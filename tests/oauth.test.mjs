@@ -35,7 +35,7 @@ test('OAuth login issues a short-lived state cookie and rejects mismatched state
   assert.equal(redirect.status, 302);
   const target = new URL(redirect.headers.get('location'));
   assert.equal(target.origin, 'https://github.com');
-  assert.equal(target.searchParams.get('scope'), 'public_repo');
+  assert.equal(target.searchParams.get('scope'), 'repo');
   assert.equal(target.searchParams.get('redirect_uri'), origin + '/api/cms/callback');
   const state = target.searchParams.get('state');
   assert.match(state, /^[a-f0-9]{64}$/);
@@ -50,7 +50,8 @@ test('OAuth callback only releases a token to an allowed GitHub user with reposi
   const state = new URL(redirect.headers.get('location')).searchParams.get('state');
   let userId = 999;
   let push = false;
-  let scope = 'public_repo';
+  let scope = 'repo';
+  let repositoryId = 1460685197;
   let tokenError;
   const fetch = t.mock.method(globalThis, 'fetch', async (url, options) => {
     if (url === 'https://github.com/login/oauth/access_token') {
@@ -60,8 +61,8 @@ test('OAuth callback only releases a token to an allowed GitHub user with reposi
     }
     assert.equal(options.headers.Authorization, 'Bearer mock-token');
     if (url.endsWith('/user')) return Response.json({ id: userId });
-    assert.equal(url, 'https://api.github.com/repos/Hye-Park-1166465/education-agency-website');
-    return Response.json({ private: false, permissions: { push } });
+    assert.equal(url, 'https://api.github.com/repos/Hye-Park-1166465/joyandcaring');
+    return Response.json({ id: repositoryId, private: true, permissions: { push } });
   });
   let response = await finish(redirect, state);
   assert.match(await response.text(), /authorization:github:error/);
@@ -77,7 +78,11 @@ test('OAuth callback only releases a token to an allowed GitHub user with reposi
   assert.match(html, /authorization:github:success/);
   assert.match(html, /mock-token/);
   assert.match(html, /event.origin !== origin \|\| event.source !== opener/);
-  scope = 'read:user';
+  repositoryId = 999;
+  response = await finish(redirect, state);
+  assert.doesNotMatch(await response.text(), /mock-token/);
+  repositoryId = 1460685197;
+  scope = 'public_repo';
   response = await finish(redirect, state);
   assert.doesNotMatch(await response.text(), /mock-token/);
   tokenError = 'incorrect_client_credentials';
